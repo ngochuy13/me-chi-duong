@@ -17,7 +17,8 @@ enum RouteSummary {
 
     /// Khoảng cách tới khúc rẽ: dưới 1 km làm tròn chục mét ("300 m"), từ 1 km đổi sang km.
     static func turnDistance(_ meters: Double) -> String {
-        guard meters < 1000 else { return kilometers(meters) }
-        return "\(Int((meters / 10).rounded()) * 10) m"
+        let rounded = Int((meters / 10).rounded()) * 10
+        guard rounded < 1000 else { return kilometers(Double(rounded)) }
+        return "\(rounded) m"
     }
 }

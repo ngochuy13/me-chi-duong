@@ -15,6 +15,7 @@ final class NavigateModel {
     private(set) var logURL: URL?
     private var rerouteFailed = false
     private var notificationsOff = false
+    @ObservationIgnored private var hasArrived = false
 
     @ObservationIgnored private var engine: NavigationEngine
     @ObservationIgnored private var policy: NotifyPolicy
@@ -28,6 +29,8 @@ final class NavigateModel {
     @ObservationIgnored private let notify: NotifyLink
     @ObservationIgnored private let logger: TripLogger
 
+    private let initialRoute: Route
+
     init(
         destination: MKMapItem, route: Route, routes: MapKitRouteService, location: LocationService,
         notify: NotifyLink, logger: TripLogger, config: NavConfig = .default
@@ -38,6 +41,7 @@ final class NavigateModel {
         self.notify = notify
         self.logger = logger
         self.config = config
+        initialRoute = route
         engine = NavigationEngine(route: route, config: config)
         policy = NotifyPolicy(config: config)
     }
@@ -52,6 +56,7 @@ final class NavigateModel {
         guard !hasStarted else { return }
         hasStarted = true
         tripLog = TripLogWriter(logger: logger, destination: destination.displayName)
+        record(route: initialRoute)
         Task { [weak self] in await self?.requestPermissionThenTrack() }
     }
 
@@ -81,7 +86,7 @@ final class NavigateModel {
     }
 
     private func handle(_ fix: Fix) {
-        guard !isFinished else { return }
+        guard !isFinished, !hasArrived else { return }
         let newState = engine.update(fix)
         record(TripLogLine.fix(fix, state: newState))
         guard let newState else { return }
@@ -93,8 +98,9 @@ final class NavigateModel {
         if newState.shouldReroute { reroute(from: fix) }
     }
 
+    /// Báo đến nơi xong mới dừng vị trí nền: dừng sớm thì app có thể bị treo trước khi thông báo kịp gửi.
     private func arrive(_ alert: Alert?) {
-        halt()
+        hasArrived = true
         Task {
             if let alert { await deliver(alert) }
             await stop()
@@ -125,15 +131,21 @@ final class NavigateModel {
             let route = try await routes.route(from: origin, to: destination)
             guard !isFinished else { return }
             engine.replaceRoute(route)
-            policy = NotifyPolicy(config: config)
+            policy = NotifyPolicy(config: config, primed: true)
             rerouteFailed = false
             record("tính lại đường xong: \(route.steps.count) bước, \(Int(route.distance)) m")
+            record(route: route)
         } catch is CancellationError {
             return
         } catch {
+            guard !isFinished else { return }
             rerouteFailed = true
             record("tính lại đường lỗi: \(error.localizedDescription)")
         }
+    }
+
+    private func record(route: Route) {
+        TripLogLine.route(route).forEach(record)
     }
 
     private func record(_ event: String) {

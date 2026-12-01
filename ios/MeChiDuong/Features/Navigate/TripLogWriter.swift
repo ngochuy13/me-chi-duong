@@ -40,6 +40,16 @@ enum TripLogLine {
         return "fix \(position) \(state.phase) bước \(state.stepIndex) còn \(toTurn) m tới \(state.maneuver.rawValue)"
     }
 
+    /// Dòng `route:` (đa tuyến `lat,lon;lat,lon;…`, 6 số lẻ — `gpx-from-log.py` đọc dòng này) rồi mỗi bước một dòng
+    /// (`bước i: MÃ lời chỉ dẫn`) để soi mũi tên sai khi chạy thật.
+    static func route(_ route: Route) -> [String] {
+        let polyline = route.points.map { String(format: "%.6f,%.6f", $0.lat, $0.lon) }.joined(separator: ";")
+        let steps = route.steps.enumerated().map { "bước \($0.offset): \($0.element.maneuver.rawValue) \($0.element.instruction)" }
+        return ["\(routePrefix)\(polyline)"] + steps
+    }
+
+    static let routePrefix = "route: "
+
     static func alert(_ alert: Alert) -> String {
         "alert bước \(alert.stepIndex) ngưỡng \(Int(alert.threshold)) m: \(alert.title) \(alert.body)"
     }

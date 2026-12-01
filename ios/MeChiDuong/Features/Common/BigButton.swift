@@ -12,7 +12,9 @@ struct BigButtonStyle: ButtonStyle {
             .contentShape(Capsule())
             .foregroundStyle(tint == nil ? Color.primary : Color.white)
             .glassSurface(in: Capsule(), tint: tint)
-            .opacity(isEnabled ? 1 : 0.5)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1) : 0.5)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.smooth(duration: 0.15), value: configuration.isPressed)
     }
 }
 
