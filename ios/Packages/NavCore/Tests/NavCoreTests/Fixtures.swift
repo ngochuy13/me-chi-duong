@@ -95,3 +95,13 @@ extension Fixtures {
         )
     }
 }
+
+extension Fixtures {
+    /// Trạng thái đang đi đúng đường: ở bước `step`, còn `toTurn` mét tới khúc rẽ phải kế tiếp.
+    static func state(step: Int, toTurn: Double) -> NavState {
+        NavState(
+            phase: .navigating, stepIndex: step, maneuver: .right, instruction: "Rẽ phải",
+            metersToManeuver: toTurn, metersRemaining: toTurn + 500, shouldReroute: false
+        )
+    }
+}
