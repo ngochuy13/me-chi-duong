@@ -36,14 +36,18 @@ public extension Maneuver {
 
 /// Quyết định khi nào bắn thông báo khúc rẽ: mỗi ngưỡng đúng một lần cho mỗi bước.
 /// Một instance cho mỗi lộ trình; app tạo instance mới sau mỗi lần tính lại đường.
+/// Instance "primed" (sau tính lại) im lặng đánh dấu đã bắn các ngưỡng đã vượt ở trạng thái đi đúng đường đầu tiên,
+/// để lộ trình mới không báo lại ngưỡng xa cho khúc rẽ vừa được báo.
 public struct NotifyPolicy: Sendable {
     private let thresholds: [Double]
+    private var primed: Bool
     /// Ngưỡng nhỏ nhất đã bắn của từng bước; mọi ngưỡng lớn hơn coi như đã bắn.
     private var smallestFired: [Int: Double] = [:]
     private var arrivalFired = false
 
-    public init(config: NavConfig = .default) {
+    public init(config: NavConfig = .default, primed: Bool = false) {
         thresholds = config.alertThresholds
+        self.primed = primed
     }
 
     /// Trả về thông báo cần bắn cho trạng thái này, hoặc nil nếu không có gì mới.
@@ -62,6 +66,7 @@ public struct NotifyPolicy: Sendable {
     }
 
     private mutating func turnAlert(_ s: NavState) -> Alert? {
+        primeIfNeeded(s)
         let firedBelow = smallestFired[s.stepIndex] ?? .infinity
         let due = thresholds.filter { s.metersToManeuver <= $0 && $0 < firedBelow }.min()
         guard let threshold = due else { return nil }
@@ -71,6 +76,15 @@ public struct NotifyPolicy: Sendable {
             stepIndex: s.stepIndex, threshold: threshold,
             title: "\(s.maneuver.glyph) \(distance)", body: s.instruction
         )
+    }
+
+    /// Trạng thái đi đúng đường đầu tiên của policy primed: mọi ngưỡng còn xa hơn khúc rẽ coi như đã bắn.
+    /// Đã trong ngưỡng nhỏ nhất thì không đánh dấu gì, để "Ngay bây giờ" vẫn báo như thường.
+    private mutating func primeIfNeeded(_ s: NavState) {
+        guard primed else { return }
+        primed = false
+        guard let smallest = thresholds.min(), s.metersToManeuver > smallest else { return }
+        smallestFired[s.stepIndex] = thresholds.filter { $0 >= s.metersToManeuver }.min()
     }
 
     private func roundedToTen(_ meters: Double) -> Int {

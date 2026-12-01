@@ -11,12 +11,12 @@ import NavCore
         return (Array(route.points[0...corner]), Array(route.points[corner...]))
     }
 
-    private static func lShapeSteps(leadingZero: Bool = false) -> [Raw] {
+    private static func lShapeSteps(leadingZero: Bool = false, turn: String = "Rẽ phải") -> [Raw] {
         let legs = lShapeLegs()
         let origin = [legs.north[0]]
         let steps: [Raw] = [
             (legs.north, "Đi về hướng Bắc", 300),
-            (legs.east, "Rẽ phải", 200),
+            (legs.east, turn, 200),
         ]
         return leadingZero ? [(origin, "", 0)] + steps : steps
     }
@@ -73,5 +73,48 @@ import NavCore
         let route = RouteAssembler.assemble(steps: [([Fixtures.origin], "", 0)], expectedTime: 0)
         #expect(route.points.isEmpty)
         #expect(route.steps.isEmpty)
+    }
+
+    private static func turnManeuver(_ instruction: String) -> Maneuver {
+        RouteAssembler.assemble(steps: lShapeSteps(turn: instruction), expectedTime: 100).steps[1].maneuver
+    }
+
+    /// Hai chặng thẳng hàng Bắc: về hình học không có khúc rẽ nào.
+    private static func straightMeets(_ instruction: String) -> Maneuver {
+        let points = (0...30).map { Fixtures.offset(north: Double($0) * 10, east: 0) }
+        let steps: [Raw] = [(Array(points[0...15]), "Đi về hướng Bắc", 150), (Array(points[15...]), instruction, 150)]
+        return RouteAssembler.assemble(steps: steps, expectedTime: 60).steps[1].maneuver
+    }
+
+    @Test func englishSideOverridesGeometry() {
+        #expect(Self.turnManeuver("Turn left onto Trang Tien") == .left)
+        #expect(Self.turnManeuver("TURN RIGHT onto Trang Tien") == .right)
+    }
+
+    @Test func vietnameseSideOverridesGeometry() {
+        #expect(Self.turnManeuver("Rẽ trái vào Tràng Tiền") == .left)
+        #expect(Self.turnManeuver("rẽ trai vao Tràng Tiền") == .left)
+    }
+
+    @Test func uTurnUsesInstructionSideOrDefaultsLeft() {
+        #expect(Self.turnManeuver("Quay đầu") == .uTurnLeft)
+        #expect(Self.turnManeuver("Make a U-turn") == .uTurnLeft)
+        #expect(Self.turnManeuver("Make a U-turn to the right") == .uTurnRight)
+        #expect(Self.turnManeuver("Quay đầu về bên phải") == .uTurnRight)
+    }
+
+    @Test func straightGeometryTakesPlainTurnOfInstructionSide() {
+        #expect(Self.straightMeets("Rẽ phải vào Hàng Khay") == .right)
+        #expect(Self.straightMeets("Turn left onto Hang Khay") == .left)
+    }
+
+    @Test func instructionWithoutSideKeepsGeometry() {
+        #expect(Self.turnManeuver("Đi vào vòng xuyến rồi ra lối thứ hai") == .right)
+        #expect(Self.turnManeuver("Take the roundabout") == .right)
+        #expect(Self.straightMeets("Đi tiếp") == .straight)
+    }
+
+    @Test func instructionNamingBothSidesKeepsGeometry() {
+        #expect(Self.turnManeuver("Turn left, then right onto Trang Tien") == .right)
     }
 }

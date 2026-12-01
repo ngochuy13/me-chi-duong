@@ -74,6 +74,29 @@ import NavCore
         #expect(a?.title == "→ Ngay bây giờ")
     }
 
+    @Test func primedFirstStateMarksPassedThresholdsSilently() {
+        var p = NotifyPolicy(primed: true)
+        #expect(p.evaluate(Fixtures.state(step: 0, toTurn: 240)) == nil)
+        #expect(p.evaluate(Fixtures.state(step: 0, toTurn: 230)) == nil)
+        #expect(p.evaluate(Fixtures.state(step: 0, toTurn: 95))?.threshold == 100)
+    }
+
+    @Test func primedFirstStateWithinSmallestThresholdStillFires() {
+        var p = NotifyPolicy(primed: true)
+        let a = p.evaluate(Fixtures.state(step: 0, toTurn: 20))
+        #expect(a?.threshold == 30)
+        #expect(a?.title == "→ Ngay bây giờ")
+    }
+
+    @Test func primedOnlyAffectsTheFirstNavigatingState() {
+        var p = NotifyPolicy(primed: true)
+        var off = Fixtures.state(step: 0, toTurn: 240)
+        off.phase = .offRoute
+        #expect(p.evaluate(off) == nil)
+        #expect(p.evaluate(Fixtures.state(step: 0, toTurn: 240)) == nil)
+        #expect(p.evaluate(Fixtures.state(step: 1, toTurn: 290))?.threshold == 300)
+    }
+
     @Test func glyphsFollowCaseOrder() {
         let all: [Maneuver] = [
             .straight, .slightLeft, .left, .sharpLeft, .uTurnLeft,

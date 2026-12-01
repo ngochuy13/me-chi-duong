@@ -27,7 +27,7 @@ public enum RouteAssembler {
                 startIndex: starts[offset],
                 instruction: raw.instruction,
                 distance: raw.distance,
-                maneuver: offset == 0 ? .straight : maneuver(points: points, at: starts[offset])
+                maneuver: offset == 0 ? .straight : maneuver(points: points, at: starts[offset], instruction: raw.instruction)
             )
         }
         if lastIsArrival {
@@ -50,7 +50,8 @@ public enum RouteAssembler {
         points.append(contentsOf: tail)
     }
 
-    private static func maneuver(points: [Coordinate], at index: Int) -> Maneuver {
-        ManeuverClassifier.classify(turnAngle: ManeuverClassifier.turnAngle(points: points, at: index))
+    private static func maneuver(points: [Coordinate], at index: Int, instruction: String) -> Maneuver {
+        let geometric = ManeuverClassifier.classify(turnAngle: ManeuverClassifier.turnAngle(points: points, at: index))
+        return InstructionSide.reconcile(geometric, instruction: instruction)
     }
 }
