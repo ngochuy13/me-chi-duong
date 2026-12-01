@@ -45,7 +45,7 @@ final class SearchModel {
 
     /// Không có vị trí thì tìm không giới hạn vùng.
     private var region: MKCoordinateRegion? {
-        guard let coordinate = location.lastFix?.coordinate else { return nil }
+        guard let coordinate = location.freshFix()?.coordinate else { return nil }
         return MKCoordinateRegion(
             center: CLLocationCoordinate2D(latitude: coordinate.lat, longitude: coordinate.lon),
             latitudinalMeters: Self.regionRadius * 2, longitudinalMeters: Self.regionRadius * 2

@@ -25,7 +25,7 @@ final class RoutePreviewModel {
 
     func load() async {
         state = .loading
-        guard let origin = location.lastFix?.coordinate else { return fail(RouteError.noLocation) }
+        guard let origin = location.freshFix()?.coordinate else { return fail(RouteError.noLocation) }
         do {
             state = .ready(try await routes.route(from: origin, to: destination))
         } catch is CancellationError {

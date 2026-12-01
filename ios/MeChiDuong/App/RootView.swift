@@ -3,6 +3,7 @@ import SwiftUI
 struct RootView: View {
     let services: AppServices
     @Environment(AppRouter.self) private var router
+    @Environment(\.scenePhase) private var scenePhase
     @State private var search: SearchModel
 
     init(services: AppServices) {
@@ -14,6 +15,7 @@ struct RootView: View {
         content
             .animation(.smooth, value: router.screen.name)
             .task { services.start() }
+            .onChange(of: scenePhase, initial: true) { services.scenePhaseChanged(scenePhase) }
     }
 
     @ViewBuilder

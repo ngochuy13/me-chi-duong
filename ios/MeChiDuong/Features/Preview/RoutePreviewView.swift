@@ -20,6 +20,18 @@ struct RoutePreviewView: View {
     }
 
     var body: some View {
+        ZStack(alignment: .topLeading) {
+            map.ignoresSafeArea()
+            backButton
+        }
+        .safeAreaInset(edge: .bottom) {
+            RoutePreviewCard(model: model, onRetry: reload, onStart: onStart)
+        }
+        .task { await model.load() }
+        .onChange(of: model.route?.distance) { frameRoute() }
+    }
+
+    private var map: some View {
         Map(position: $camera) {
             UserAnnotation()
             Marker(model.destination.displayName, coordinate: model.destination.coordinate)
@@ -27,13 +39,6 @@ struct RoutePreviewView: View {
                 MapPolyline(coordinates: route.coordinates).stroke(.tint, lineWidth: 6)
             }
         }
-        .ignoresSafeArea()
-        .overlay(alignment: .topLeading) { backButton }
-        .safeAreaInset(edge: .bottom) {
-            RoutePreviewCard(model: model, onRetry: reload, onStart: onStart)
-        }
-        .task { await model.load() }
-        .onChange(of: model.route?.distance) { frameRoute() }
     }
 
     private var backButton: some View {

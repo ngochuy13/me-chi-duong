@@ -1,4 +1,5 @@
 import Observation
+import SwiftUI
 
 /// Giữ mạnh các dịch vụ suốt vòng đời app (đặc biệt `NotifyLink`: `UNUserNotificationCenter.delegate` chỉ là tham chiếu yếu).
 @MainActor @Observable
@@ -8,9 +9,17 @@ final class AppServices {
     let notify = NotifyLink()
     let logger = TripLogger()
 
-    /// Xin quyền vị trí lần đầu và bắt đầu nhận vị trí để tìm quanh người dùng.
+    /// Xin quyền vị trí lần đầu.
     func start() {
         location.requestPermission()
-        location.beginUpdates()
+    }
+
+    /// Chỉ nhận vị trí khi app ở nền trước (trừ lúc dẫn đường).
+    func scenePhaseChanged(_ phase: ScenePhase) {
+        switch phase {
+        case .active: location.resumeBrowsing()
+        case .background: location.pauseBrowsing()
+        default: break
+        }
     }
 }
