@@ -22,6 +22,7 @@ final class NavigateModel {
     @ObservationIgnored private var rerouteTask: Task<Void, Never>?
     @ObservationIgnored private var closing: Task<URL?, Never>?
     @ObservationIgnored private var tripLog: TripLogWriter?
+    @ObservationIgnored private var alerts: AlertDelivery?
     @ObservationIgnored private var hasStarted = false
     @ObservationIgnored private let config: NavConfig
     @ObservationIgnored private let routes: MapKitRouteService
@@ -43,7 +44,7 @@ final class NavigateModel {
         self.config = config
         initialRoute = route
         engine = NavigationEngine(route: route, config: config)
-        policy = NotifyPolicy(config: config)
+        policy = NotifyPolicy(config: config, start: route.steps.first)
     }
 
     var banner: String? {
@@ -55,7 +56,9 @@ final class NavigateModel {
     func start() {
         guard !hasStarted else { return }
         hasStarted = true
-        tripLog = TripLogWriter(logger: logger, destination: destination.displayName)
+        let log = TripLogWriter(logger: logger, destination: destination.displayName)
+        tripLog = log
+        alerts = AlertDelivery(notify: notify, log: log)
         record(route: initialRoute)
         Task { [weak self] in await self?.requestPermissionThenTrack() }
     }
@@ -71,18 +74,19 @@ final class NavigateModel {
     /// Dừng dẫn đường (hoặc đã đến nơi), đóng log và trả đường dẫn để chia sẻ; gọi lại nhiều lần vẫn an toàn.
     @discardableResult
     func stop() async -> URL? {
-        halt()
-        let task = closing ?? Task { await tripLog?.close() }
+        isFinished = true
+        rerouteTask?.cancel()
+        let task = closing ?? Task { await close() }
         closing = task
         logURL = await task.value
         return logURL
     }
 
-    private func halt() {
-        guard !isFinished else { return }
-        isFinished = true
+    /// Gửi nốt thông báo đang chờ rồi mới dừng vị trí nền: dừng sớm thì app có thể bị treo trước khi thông báo kịp gửi.
+    private func close() async -> URL? {
+        await alerts?.finish()
         location.stop()
-        rerouteTask?.cancel()
+        return await tripLog?.close()
     }
 
     private func handle(_ fix: Fix) {
@@ -94,26 +98,14 @@ final class NavigateModel {
         if newState.phase == .navigating { rerouteFailed = false }
         let alert = policy.evaluate(newState)
         if newState.phase == .arrived { return arrive(alert) }
-        if let alert { Task { await deliver(alert) } }
+        if let alert { alerts?.send(alert) }
         if newState.shouldReroute { reroute(from: fix) }
     }
 
-    /// Báo đến nơi xong mới dừng vị trí nền: dừng sớm thì app có thể bị treo trước khi thông báo kịp gửi.
     private func arrive(_ alert: Alert?) {
         hasArrived = true
-        Task {
-            if let alert { await deliver(alert) }
-            await stop()
-        }
-    }
-
-    private func deliver(_ alert: Alert) async {
-        record(TripLogLine.alert(alert))
-        do {
-            try await notify.post(alert)
-        } catch {
-            record("thông báo lỗi: \(error.localizedDescription)")
-        }
+        if let alert { alerts?.send(alert) }
+        Task { await stop() }
     }
 
     private func reroute(from fix: Fix) {

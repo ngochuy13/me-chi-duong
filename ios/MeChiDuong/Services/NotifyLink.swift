@@ -5,7 +5,7 @@ import UserNotifications
 @MainActor
 final class NotifyLink: NSObject, UNUserNotificationCenterDelegate {
     /// Id cố định: thông báo mới thay thông báo cũ, không chồng chất trên đồng hồ.
-    static let requestID = "nav"
+    private static let requestID = "nav"
 
     private let center = UNUserNotificationCenter.current()
 
@@ -19,7 +19,11 @@ final class NotifyLink: NSObject, UNUserNotificationCenterDelegate {
     }
 
     /// Ném lỗi khi iOS từ chối (chưa cấp quyền, hệ thống lỗi) để người gọi ghi vào log chuyến đi.
+    /// Gỡ thông báo cũ cùng id trước: thay tại chỗ thì ANCS báo "Modified" và đồng hồ có thể không rung; gỡ rồi thêm
+    /// thì mỗi khúc rẽ là một "Added" mới.
     func post(_ alert: Alert) async throws {
+        center.removeDeliveredNotifications(withIdentifiers: [Self.requestID])
+        center.removePendingNotificationRequests(withIdentifiers: [Self.requestID])
         let content = UNMutableNotificationContent()
         content.title = alert.title
         content.body = alert.body
