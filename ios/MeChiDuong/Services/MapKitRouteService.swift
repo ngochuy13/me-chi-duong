@@ -62,11 +62,10 @@ struct MapKitRouteService: RouteService {
     private static func coordinates(of polyline: MKPolyline) -> [Coordinate] {
         var buffer = [CLLocationCoordinate2D](repeating: kCLLocationCoordinate2DInvalid, count: polyline.pointCount)
         polyline.getCoordinates(&buffer, range: NSRange(location: 0, length: polyline.pointCount))
-        return buffer.map { Coordinate(lat: $0.latitude, lon: $0.longitude) }
+        return buffer.map(Coordinate.init)
     }
 
     private static func mapItem(at coordinate: Coordinate) -> MKMapItem {
-        let location = CLLocationCoordinate2D(latitude: coordinate.lat, longitude: coordinate.lon)
-        return MKMapItem(placemark: MKPlacemark(coordinate: location))
+        MKMapItem(placemark: MKPlacemark(coordinate: CLLocationCoordinate2D(coordinate)))
     }
 }

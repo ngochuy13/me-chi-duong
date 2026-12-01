@@ -7,8 +7,6 @@ import Observation
 /// - dẫn đường (`start(onFix:)`): độ chính xác cao nhất, chạy được khi máy nằm trong túi.
 @MainActor @Observable
 final class LocationService: NSObject {
-    /// Dưới tốc độ này (m/s) hướng GPS không đáng tin nên bỏ.
-    nonisolated static let minSpeedForCourse = 2.0
     /// Vị trí cũ hơn ngưỡng này (giây) không còn dùng làm điểm xuất phát/tâm tìm kiếm.
     nonisolated static let maxFixAge: TimeInterval = 120
     /// Chờ tối đa bao lâu cho một mẫu vị trí xin theo yêu cầu (`currentFix`).
@@ -93,9 +91,9 @@ final class LocationService: NSObject {
     /// Bỏ mẫu không hợp lệ (`horizontalAccuracy < 0`); hướng chỉ giữ khi hợp lệ và đang đủ nhanh.
     nonisolated static func makeFix(from location: CLLocation) -> Fix? {
         guard location.horizontalAccuracy >= 0 else { return nil }
-        let hasCourse = location.course >= 0 && location.speed >= minSpeedForCourse
+        let hasCourse = location.course >= 0 && location.speed >= NavConfig.default.minSpeedForCourse
         return Fix(
-            coordinate: Coordinate(lat: location.coordinate.latitude, lon: location.coordinate.longitude),
+            coordinate: Coordinate(location.coordinate),
             accuracy: location.horizontalAccuracy,
             timestamp: location.timestamp,
             course: hasCourse ? location.course : nil

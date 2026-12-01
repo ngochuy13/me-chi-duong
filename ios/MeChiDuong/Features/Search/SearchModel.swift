@@ -47,7 +47,7 @@ final class SearchModel {
     private var region: MKCoordinateRegion? {
         guard let coordinate = location.freshFix()?.coordinate else { return nil }
         return MKCoordinateRegion(
-            center: CLLocationCoordinate2D(latitude: coordinate.lat, longitude: coordinate.lon),
+            center: CLLocationCoordinate2D(coordinate),
             latitudinalMeters: Self.regionRadius * 2, longitudinalMeters: Self.regionRadius * 2
         )
     }

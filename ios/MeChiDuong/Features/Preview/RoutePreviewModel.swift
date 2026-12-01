@@ -49,7 +49,7 @@ final class RoutePreviewModel {
 
 extension Route {
     var coordinates: [CLLocationCoordinate2D] {
-        points.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }
+        points.map(CLLocationCoordinate2D.init)
     }
 
     /// Khung bản đồ ôm trọn lộ trình, chừa lề để không dính mép.

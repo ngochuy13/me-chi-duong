@@ -1,4 +1,5 @@
 import Foundation
+import NavCore
 
 enum RouteSummary {
     private static let vietnamese = Locale(identifier: "vi_VN")
@@ -17,7 +18,7 @@ enum RouteSummary {
 
     /// Khoảng cách tới khúc rẽ: dưới 1 km làm tròn chục mét ("300 m"), từ 1 km đổi sang km.
     static func turnDistance(_ meters: Double) -> String {
-        let rounded = Int((meters / 10).rounded()) * 10
+        let rounded = roundedToTenMeters(meters)
         guard rounded < 1000 else { return kilometers(Double(rounded)) }
         return "\(rounded) m"
     }
