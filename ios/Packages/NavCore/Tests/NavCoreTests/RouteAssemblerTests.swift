@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 import NavCore
 
@@ -116,5 +117,34 @@ import NavCore
 
     @Test func instructionNamingBothSidesKeepsGeometry() {
         #expect(Self.turnManeuver("Turn left, then right onto Trang Tien") == .right)
+    }
+
+    /// Đi Bắc 150 m rồi quay chếch về hướng 130 độ (rẽ gắt phải) 150 m.
+    private static func sharpRightMeets(_ instruction: String) -> Maneuver {
+        let first = (0...15).map { Fixtures.offset(north: Double($0) * 10, east: 0) }
+        let heading = 130.0 * Double.pi / 180
+        let second = (1...15).map {
+            Fixtures.offset(north: 150 + cos(heading) * Double($0) * 10, east: sin(heading) * Double($0) * 10)
+        }
+        let steps: [Raw] = [(first, "Đi về hướng Bắc", 150), (Array([first[15]] + second), instruction, 150)]
+        return RouteAssembler.assemble(steps: steps, expectedTime: 60).steps[1].maneuver
+    }
+
+    @Test func keepPhraseGivesSlightTurnWhateverTheGeometry() {
+        #expect(Self.straightMeets("Keep left onto Tran Nhat Duat") == .slightLeft)
+        #expect(Self.sharpRightMeets("Keep right onto Tran Quang Khai") == .slightRight)
+        #expect(Self.turnManeuver("Bear left onto Hang Khay") == .slightLeft)
+        #expect(Self.straightMeets("Giữ bên trái") == .slightLeft)
+        #expect(Self.straightMeets("Đi về phía phải vào Trần Quang Khải") == .slightRight)
+        #expect(Self.straightMeets("Chếch sang trái") == .slightLeft)
+    }
+
+    @Test func sharpGeometryWithPlainTurnWordingStaysSharp() {
+        #expect(Self.sharpRightMeets("Turn right onto Trang Tien") == .sharpRight)
+        #expect(Self.straightMeets("Turn left onto Hang Khay") == .left)
+    }
+
+    @Test func keepWithoutSideKeepsGeometry() {
+        #expect(Self.turnManeuver("Keep going on Hang Khay") == .right)
     }
 }
