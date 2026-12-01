@@ -23,6 +23,9 @@ public struct RouteProgress: Sendable {
     /// Cho phép lùi tối đa chừng này so với vị trí bám trước đó (nhiễu GPS), mét.
     public static let backwardTolerance: Double = 20
 
+    /// Hai ứng viên có crossTrack chênh nhau không quá chừng này (nhiễu số học) coi là hoà, mét.
+    public static let tieTolerance: Double = 0.5
+
     private let points: [Coordinate]
     /// Quãng đường cộng dồn tại từng điểm; `cumulative[0] == 0`.
     public let cumulative: [Double]
@@ -42,13 +45,18 @@ public struct RouteProgress: Sendable {
         guard points.count >= 2 else {
             return Snap(segmentIndex: 0, distanceAlong: 0, crossTrack: points.first.map { distance(c, $0) } ?? 0)
         }
-        let candidates = candidateSegments(after: previous, window: window)
-        var best = snapToSegment(c, index: candidates.lowerBound)
-        for index in candidates.dropFirst() {
-            let snap = snapToSegment(c, index: index)
-            if snap.crossTrack < best.crossTrack { best = snap }
-        }
-        return best
+        let snaps = candidateSegments(after: previous, window: window).map { snapToSegment(c, index: $0) }
+        let nearest = snaps.map(\.crossTrack).min() ?? 0
+        let ties = snaps.filter { $0.crossTrack <= nearest + Self.tieTolerance }
+        return preferred(among: ties, after: previous)
+    }
+
+    /// `ties` đã sắp theo `distanceAlong` tăng dần. Không có `previous`: lấy đoạn đầu tiên.
+    /// Có `previous`: lấy ứng viên gần nhất ở phía trước (hoặc tại) nó, không có thì gần nhất phía sau,
+    /// để chiều đi không bị kéo lùi về chiều đi cùng phố.
+    private func preferred(among ties: [Snap], after previous: Snap?) -> Snap {
+        guard let previous else { return ties[0] }
+        return ties.first { $0.distanceAlong >= previous.distanceAlong } ?? ties[ties.count - 1]
     }
 
     private func candidateSegments(after previous: Snap?, window: Double) -> ClosedRange<Int> {

@@ -52,7 +52,8 @@ import NavCore
     @Test func outAndBackFollowsReturnLegWhenProgressIsThere() {
         let r = Fixtures.outAndBackRoute()
         let p = RouteProgress(route: r)
-        let prev = p.snap(Fixtures.offset(r, along: 480, east: 0), after: nil)
+        // Fix đầu tiên (không có previous) vốn mơ hồ giữa hai chiều, nên dựng sẵn vị trí đã bám ở chiều về.
+        let prev = Snap(segmentIndex: 48, distanceAlong: 480, crossTrack: 0)
         let s = p.snap(Fixtures.offset(r, along: 500, east: 0), after: prev)
         #expect(abs(s.distanceAlong - 500) < 3)
     }
@@ -71,11 +72,35 @@ import NavCore
         let prev = p.snap(Fixtures.offset(r, along: 10, east: 0), after: nil)
         // 500 m trên chiều về trùng vị trí 100 m, nhưng nằm ngoài cửa sổ nên không được chọn.
         let s = p.snap(Fixtures.offset(r, along: 500, east: 0), after: prev)
-        #expect(s.distanceAlong < 10 + RouteProgress.defaultWindow + 1)
+        #expect(abs(s.distanceAlong - 100) < 3)
+    }
+
+    @Test(arguments: [10.0, 13.0, 15.0])
+    func walkingAcrossUTurnNeverMovesBackward(step: Double) {
+        let r = Fixtures.outAndBackRoute()
+        let p = RouteProgress(route: r)
+        var snap = p.snap(Fixtures.offset(r, along: 270, east: 0), after: nil)
+        var along = 270.0
+        while along < 400 {
+            along = min(along + step, 400)
+            let next = p.snap(Fixtures.offset(r, along: along, east: 0), after: snap)
+            #expect(next.distanceAlong >= snap.distanceAlong - 0.001)
+            snap = next
+        }
+        #expect(abs(snap.distanceAlong - 400) < 3)
+    }
+
+    @Test func tieAtTurnaroundPrefersForwardCandidate() {
+        let r = Fixtures.outAndBackRoute()
+        let p = RouteProgress(route: r)
+        let prev = p.snap(Fixtures.offset(r, along: 290, east: 0), after: nil)
+        let s = p.snap(Fixtures.offset(r, along: 320, east: 0), after: prev)
+        #expect(abs(s.distanceAlong - 320) < 3)
     }
 
     @Test func constantsMatchRuling() {
         #expect(RouteProgress.defaultWindow == 150)
         #expect(RouteProgress.backwardTolerance == 20)
+        #expect(RouteProgress.tieTolerance == 0.5)
     }
 }
