@@ -37,4 +37,42 @@ enum Fixtures {
             expectedTime: 100
         )
     }
+
+    /// Đi Bắc 300 m, quay đầu, đi Nam về đúng các điểm cũ (tổng 600 m): hai chiều chồng lên nhau.
+    static func outAndBackRoute() -> Route {
+        let legPoints = 300 / Int(pointSpacing)
+        let out = (0...legPoints).map { offset(north: Double($0) * pointSpacing, east: 0) }
+        let back = Array(out.dropLast().reversed())
+        let points = out + back
+        return Route(
+            points: points,
+            steps: [
+                RouteStep(startIndex: 0, instruction: "Đi về hướng Bắc", distance: 300, maneuver: .straight),
+                RouteStep(startIndex: legPoints, instruction: "Quay đầu", distance: 300, maneuver: .uTurnRight),
+                RouteStep(startIndex: points.count - 1, instruction: "Đến nơi", distance: 0, maneuver: .arrive),
+            ],
+            distance: 600,
+            expectedTime: 120
+        )
+    }
+
+    /// Điểm nằm trên `route` cách đầu `along` mét (nội suy giữa hai điểm), dịch `east` mét sang Đông.
+    static func offset(_ route: Route, along: Double, east: Double) -> Coordinate {
+        var remaining = along
+        for (a, b) in zip(route.points, route.points.dropFirst()) {
+            let length = distance(a, b)
+            if remaining <= length {
+                let t = remaining / length
+                let onRoute = Coordinate(lat: a.lat + (b.lat - a.lat) * t, lon: a.lon + (b.lon - a.lon) * t)
+                return shifted(onRoute, east: east)
+            }
+            remaining -= length
+        }
+        return shifted(route.points[route.points.count - 1], east: east)
+    }
+
+    private static func shifted(_ c: Coordinate, east: Double) -> Coordinate {
+        let metersPerDegreeLon = metersPerDegreeLat * cos(c.lat * Double.pi / 180)
+        return Coordinate(lat: c.lat, lon: c.lon + east / metersPerDegreeLon)
+    }
 }
