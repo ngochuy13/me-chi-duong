@@ -2,9 +2,13 @@ import SwiftUI
 
 @main
 struct MeChiDuongApp: App {
+    @State private var services = AppServices()
+    @State private var router = AppRouter()
+
     var body: some Scene {
         WindowGroup {
-            Text("Mẹ Chỉ Đường")
+            RootView(services: services)
+                .environment(router)
         }
     }
 }

@@ -1,6 +1,7 @@
 name: MeChiDuong
 options:
   bundleIdPrefix: ai.autonomous
+  developmentLanguage: vi
   deploymentTarget:
     iOS: "17.0"
 packages:
@@ -26,6 +27,8 @@ targets:
       path: MeChiDuong/Resources/Info.plist
       properties:
         CFBundleDisplayName: Mẹ Chỉ Đường
+        CFBundleLocalizations:
+          - vi
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait

@@ -5,11 +5,13 @@ import NavCore
 enum RouteError: Error, LocalizedError {
     case noRoute
     case network
+    case noLocation
 
     var errorDescription: String? {
         switch self {
         case .noRoute: "Không tìm được đường đi tới nơi này."
         case .network: "Không tính được đường. Kiểm tra kết nối mạng rồi thử lại."
+        case .noLocation: "Chưa xác định được vị trí của bạn. Bật định vị rồi thử lại."
         }
     }
 }
@@ -21,6 +23,8 @@ struct MapKitRouteService: RouteService {
     }
 
     /// Dùng ở màn xem trước, nơi đích là kết quả tìm kiếm sẵn dạng `MKMapItem`.
+    /// `@MainActor` vì `MKMapItem` không `Sendable` nên không được vượt biên actor.
+    @MainActor
     func route(from: Coordinate, to destination: MKMapItem) async throws -> Route {
         let request = MKDirections.Request()
         request.source = Self.mapItem(at: from)
@@ -32,6 +36,7 @@ struct MapKitRouteService: RouteService {
         return RouteAssembler.assemble(steps: Self.rawSteps(of: mkRoute), expectedTime: mkRoute.expectedTravelTime)
     }
 
+    @MainActor
     private static func calculate(_ request: MKDirections.Request) async throws -> MKRoute {
         do {
             let response = try await MKDirections(request: request).calculate()

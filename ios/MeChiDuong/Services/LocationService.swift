@@ -9,6 +9,8 @@ final class LocationService: NSObject {
     nonisolated static let minSpeedForCourse = 2.0
 
     private(set) var authorization: CLAuthorizationStatus
+    /// Vị trí mới nhất, để màn tìm/xem trước biết xuất phát từ đâu và tìm quanh đâu.
+    private(set) var lastFix: Fix?
     @ObservationIgnored private let manager = CLLocationManager()
     @ObservationIgnored private var onFix: ((Fix) -> Void)?
 
@@ -27,6 +29,11 @@ final class LocationService: NSObject {
         manager.requestWhenInUseAuthorization()
     }
 
+    /// Bắt đầu nhận vị trí (cập nhật `lastFix`) mà chưa cần engine dẫn đường.
+    func beginUpdates() {
+        manager.startUpdatingLocation()
+    }
+
     func start(onFix: @escaping (Fix) -> Void) {
         self.onFix = onFix
         manager.startUpdatingLocation()
@@ -38,7 +45,9 @@ final class LocationService: NSObject {
     }
 
     private func receive(_ locations: [CLLocation]) {
-        locations.compactMap(Self.makeFix).forEach { onFix?($0) }
+        let fixes = locations.compactMap(Self.makeFix)
+        if let latest = fixes.last { lastFix = latest }
+        fixes.forEach { onFix?($0) }
     }
 
     /// Bỏ mẫu không hợp lệ (`horizontalAccuracy < 0`); hướng chỉ giữ khi hợp lệ và đang đủ nhanh.
