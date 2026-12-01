@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Chạy thử trên simulator bằng ios/scripts/sim-route.sh; không đóng gói vào app. Hồ Gươm: Lê Thái Tổ -> Hàng Khay -> Tràng Tiền -> Nhà hát lớn, 3 khúc rẽ. -->
+<gpx version="1.1" creator="me-chi-duong" xmlns="http://www.topografix.com/GPX/1/1">
+  <trk>
+    <name>Hồ Gươm - Nhà hát lớn</name>
+    <trkseg>
+      <trkpt lat="21.031200" lon="105.851900"/>
+      <trkpt lat="21.030831" lon="105.851954"/>
+      <trkpt lat="21.030462" lon="105.852008"/>
+      <trkpt lat="21.030092" lon="105.852062"/>
+      <trkpt lat="21.029723" lon="105.852115"/>
+      <trkpt lat="21.029354" lon="105.852169"/>
+      <trkpt lat="21.028985" lon="105.852223"/>
+      <trkpt lat="21.028615" lon="105.852277"/>
+      <trkpt lat="21.028246" lon="105.852331"/>
+      <trkpt lat="21.027877" lon="105.852385"/>
+      <trkpt lat="21.027508" lon="105.852438"/>
+      <trkpt lat="21.027138" lon="105.852492"/>
+      <trkpt lat="21.026769" lon="105.852546"/>
+      <trkpt lat="21.026400" lon="105.852600"/>
+      <trkpt lat="21.026340" lon="105.853000"/>
+      <trkpt lat="21.026280" lon="105.853400"/>
+      <trkpt lat="21.026220" lon="105.853800"/>
+      <trkpt lat="21.026160" lon="105.854200"/>
+      <trkpt lat="21.026100" lon="105.854600"/>
+      <trkpt lat="21.025825" lon="105.854850"/>
+      <trkpt lat="21.025550" lon="105.855100"/>
+      <trkpt lat="21.025275" lon="105.855350"/>
+      <trkpt lat="21.025000" lon="105.855600"/>
+      <trkpt lat="21.024900" lon="105.856000"/>
+      <trkpt lat="21.024800" lon="105.856400"/>
+      <trkpt lat="21.024700" lon="105.856800"/>
+      <trkpt lat="21.024600" lon="105.857200"/>
+      <trkpt lat="21.024500" lon="105.857600"/>
+    </trkseg>
+  </trk>
+</gpx>

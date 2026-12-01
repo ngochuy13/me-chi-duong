@@ -44,22 +44,3 @@ struct RoutePreviewCard: View {
         }
     }
 }
-
-/// Nút cao, chữ lớn để bấm khi đeo găng.
-private struct BigButton: View {
-    let title: String
-    var tint: Color?
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(.title.bold())
-                .frame(maxWidth: .infinity, minHeight: 72)
-                .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(tint == nil ? Color.primary : Color.white)
-        .glassSurface(in: Capsule(), tint: tint)
-    }
-}

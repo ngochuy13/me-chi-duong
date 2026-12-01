@@ -21,6 +21,7 @@ targets:
         excludes:
           - Resources/Info.plist
           - Resources/MeChiDuong.entitlements
+          - Resources/thu-ha-noi.gpx
     dependencies:
       - package: NavCore
     info:

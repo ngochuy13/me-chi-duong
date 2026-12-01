@@ -44,6 +44,8 @@ struct MapKitRouteService: RouteService {
             return route
         } catch let error as RouteError {
             throw error
+        } catch is CancellationError {
+            throw CancellationError()
         } catch let error as MKError where error.code == .directionsNotFound {
             throw RouteError.noRoute
         } catch {

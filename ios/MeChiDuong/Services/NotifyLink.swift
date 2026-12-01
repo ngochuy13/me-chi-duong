@@ -18,15 +18,15 @@ final class NotifyLink: NSObject, UNUserNotificationCenterDelegate {
         (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
     }
 
-    func post(_ alert: Alert) {
+    /// Ném lỗi khi iOS từ chối (chưa cấp quyền, hệ thống lỗi) để người gọi ghi vào log chuyến đi.
+    func post(_ alert: Alert) async throws {
         let content = UNMutableNotificationContent()
         content.title = alert.title
         content.body = alert.body
         content.sound = .default
         content.interruptionLevel = .timeSensitive
         let request = UNNotificationRequest(identifier: Self.requestID, content: content, trigger: nil)
-        let center = center
-        Task { try? await center.add(request) }
+        try await center.add(request)
     }
 
     /// Vẫn hiện banner khi app đang mở (mặc định iOS sẽ nuốt thông báo).

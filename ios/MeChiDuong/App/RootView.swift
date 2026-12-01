@@ -29,8 +29,11 @@ struct RootView: View {
                 onBack: { router.screen = .search },
                 onStart: { router.screen = .navigate(destination, $0) }
             )
-        case .navigate:
-            Text("Đang dẫn đường…")
+        case .navigate(let destination, let route):
+            NavigateView(
+                destination: destination, route: route, services: services,
+                onExit: { router.screen = .search }
+            )
         }
     }
 }
