@@ -79,28 +79,53 @@ import NavCore
     func walkingAcrossUTurnNeverMovesBackward(step: Double) {
         let r = Fixtures.outAndBackRoute()
         let p = RouteProgress(route: r)
-        var snap = p.snap(Fixtures.offset(r, along: 270, east: 0), after: nil)
+        var snap = p.snap(Fixtures.offset(r, along: 270, east: 0), heading: 0, after: nil)
         var along = 270.0
         while along < 400 {
             along = min(along + step, 400)
-            let next = p.snap(Fixtures.offset(r, along: along, east: 0), after: snap)
+            let heading: Double = along <= 300 ? 0 : 180
+            let next = p.snap(Fixtures.offset(r, along: along, east: 0), heading: heading, after: snap)
             #expect(next.distanceAlong >= snap.distanceAlong - 0.001)
             snap = next
         }
         #expect(abs(snap.distanceAlong - 400) < 3)
     }
 
-    @Test func tieAtTurnaroundPrefersForwardCandidate() {
+    @Test func headingPicksReturnLegAtTurnaround() {
         let r = Fixtures.outAndBackRoute()
         let p = RouteProgress(route: r)
-        let prev = p.snap(Fixtures.offset(r, along: 290, east: 0), after: nil)
-        let s = p.snap(Fixtures.offset(r, along: 320, east: 0), after: prev)
+        let prev = p.snap(Fixtures.offset(r, along: 290, east: 0), heading: 0, after: nil)
+        let s = p.snap(Fixtures.offset(r, along: 320, east: 0), heading: 180, after: prev)
         #expect(abs(s.distanceAlong - 320) < 3)
+    }
+
+    @Test func backwardJitterOnOverlappingLegsStaysOnSameLeg() {
+        let r = Fixtures.outAndBackRoute()
+        let p = RouteProgress(route: r)
+        let prev = Snap(segmentIndex: 25, distanceAlong: 250, crossTrack: 0)
+        let s = p.snap(Fixtures.offset(r, along: 249, east: 0), after: prev)
+        #expect(abs(s.distanceAlong - 249) < 1)
+    }
+
+    @Test func backwardJitterWithHeadingStaysOnSameLeg() {
+        let r = Fixtures.outAndBackRoute()
+        let p = RouteProgress(route: r)
+        let prev = Snap(segmentIndex: 25, distanceAlong: 250, crossTrack: 0)
+        let s = p.snap(Fixtures.offset(r, along: 249, east: 0), heading: 0, after: prev)
+        #expect(abs(s.distanceAlong - 249) < 1)
+    }
+
+    @Test func headingMatchingNoSegmentStillSnaps() {
+        let r = Fixtures.outAndBackRoute()
+        let s = RouteProgress(route: r).snap(Fixtures.offset(r, along: 100, east: 0), heading: 90, after: nil)
+        #expect(abs(s.distanceAlong - 100) < 3)
+        #expect(s.crossTrack < 1)
     }
 
     @Test func constantsMatchRuling() {
         #expect(RouteProgress.defaultWindow == 150)
         #expect(RouteProgress.backwardTolerance == 20)
         #expect(RouteProgress.tieTolerance == 0.5)
+        #expect(RouteProgress.maxHeadingDelta == 90)
     }
 }

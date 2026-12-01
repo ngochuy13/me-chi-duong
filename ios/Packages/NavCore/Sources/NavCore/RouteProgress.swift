@@ -26,6 +26,9 @@ public struct RouteProgress: Sendable {
     /// Hai ứng viên có crossTrack chênh nhau không quá chừng này (nhiễu số học) coi là hoà, mét.
     public static let tieTolerance: Double = 0.5
 
+    /// Độ lệch hướng tối đa giữa `heading` và hướng đoạn đường để đoạn còn được xét, độ.
+    public static let maxHeadingDelta: Double = 90
+
     private let points: [Coordinate]
     /// Quãng đường cộng dồn tại từng điểm; `cumulative[0] == 0`.
     public let cumulative: [Double]
@@ -39,24 +42,46 @@ public struct RouteProgress: Sendable {
         }
     }
 
-    /// Có `previous`: chỉ xét các đoạn trong `[previous - backwardTolerance, previous + window]`
-    /// để tránh nhảy sang đoạn trùng đường ở chiều khác. Không có: xét cả lộ trình.
-    public func snap(_ c: Coordinate, after previous: Snap?, window: Double = RouteProgress.defaultWindow) -> Snap {
+    /// Có `previous`: chỉ xét các đoạn trong `[previous - backwardTolerance, previous + window]`.
+    /// Có `heading` (độ, 0 = Bắc, chiều kim đồng hồ): loại các đoạn lệch hướng quá `maxHeadingDelta`
+    /// (trừ khi loại hết) để hai chiều trùng đường không bị lẫn. Không có `previous`: xét cả lộ trình.
+    public func snap(
+        _ c: Coordinate,
+        heading: Double? = nil,
+        after previous: Snap?,
+        window: Double = RouteProgress.defaultWindow
+    ) -> Snap {
         guard points.count >= 2 else {
             return Snap(segmentIndex: 0, distanceAlong: 0, crossTrack: points.first.map { distance(c, $0) } ?? 0)
         }
-        let snaps = candidateSegments(after: previous, window: window).map { snapToSegment(c, index: $0) }
+        let segments = Array(candidateSegments(after: previous, window: window))
+        let snaps = alignedSegments(segments, heading: heading).map { snapToSegment(c, index: $0) }
         let nearest = snaps.map(\.crossTrack).min() ?? 0
         let ties = snaps.filter { $0.crossTrack <= nearest + Self.tieTolerance }
         return preferred(among: ties, after: previous)
     }
 
+    /// Giữ các đoạn cùng chiều `heading` (đoạn dài 0 không có hướng nên luôn giữ); rỗng thì giữ tất cả.
+    private func alignedSegments(_ segments: [Int], heading: Double?) -> [Int] {
+        guard let heading else { return segments }
+        let aligned = segments.filter { index in
+            guard cumulative[index + 1] > cumulative[index] else { return true }
+            let segmentBearing = bearing(points[index], points[index + 1])
+            return abs(angleDelta(from: heading, to: segmentBearing)) <= Self.maxHeadingDelta
+        }
+        return aligned.isEmpty ? segments : aligned
+    }
+
     /// `ties` đã sắp theo `distanceAlong` tăng dần. Không có `previous`: lấy đoạn đầu tiên.
-    /// Có `previous`: lấy ứng viên gần nhất ở phía trước (hoặc tại) nó, không có thì gần nhất phía sau,
-    /// để chiều đi không bị kéo lùi về chiều đi cùng phố.
+    /// Có `previous`: lấy ứng viên gần nó nhất theo quãng đường; hoà đúng thì ưu tiên phía trước.
     private func preferred(among ties: [Snap], after previous: Snap?) -> Snap {
         guard let previous else { return ties[0] }
-        return ties.first { $0.distanceAlong >= previous.distanceAlong } ?? ties[ties.count - 1]
+        func gap(_ snap: Snap) -> Double { abs(snap.distanceAlong - previous.distanceAlong) }
+        return ties.dropFirst().reduce(ties[0]) { best, snap in
+            let isCloser = gap(snap) < gap(best)
+            let isForwardTie = gap(snap) == gap(best) && snap.distanceAlong > best.distanceAlong
+            return isCloser || isForwardTie ? snap : best
+        }
     }
 
     private func candidateSegments(after previous: Snap?, window: Double) -> ClosedRange<Int> {
