@@ -19,7 +19,7 @@ Mục tiêu: xin quyền để app iPhone **Mẹ Chỉ Đường** gửi tin P2P
 1. Đăng nhập [developer.huawei.com](https://developer.huawei.com) bằng tài khoản Huawei Developer, vào **Console**. Tài khoản cần xác minh danh tính và đã bật dịch vụ HUAWEI ID (tên mục có thể khác).
 2. Vào **App services → Wear Engine**.
 3. Bấm **Apply for Wear Engine**, đồng ý thoả thuận. Màn hình xin quyền dữ liệu hiện ra.
-4. Chọn loại **iOS app**, chọn sản phẩm đồng hồ (tên mục có thể khác), tick hai quyền: Device manager và Communications management (P2P). Quyền xin cho app điện thoại; app đồng hồ không cần xin riêng.
+4. Chọn loại **iOS app**, chọn sản phẩm đồng hồ (tên mục có thể khác), tick hai quyền: Device manager và Communications management (P2P). Quyền xin cho app điện thoại; app đồng hồ không cần xin riêng (chưa xác minh).
 5. Điền **Callback scheme URL**: `mechiduong://wearengine`. Scheme này phải được khai báo trong app iPhone (xem "Việc còn thiếu trong app" dưới đây). Bundle ID `ai.autonomous.mechiduong` điền ở mục thông tin app nếu console có ô này (tên mục có thể khác).
 6. Mỗi quyền một dòng ở bảng **Data permissions**; ở **Data usage description** dán đoạn mô tả tiếng Anh bên dưới. Huawei cung cấp mẫu Excel cho developer cá nhân/doanh nghiệp; dùng mẫu cá nhân nếu bắt buộc.
 7. **User authorization path description**: chụp màn hình app khi xin cấp quyền qua Huawei Health và mô tả các bước. Ảnh **Data display path** là tuỳ chọn.
@@ -35,7 +35,7 @@ Mục tiêu: xin quyền để app iPhone **Mẹ Chỉ Đường** gửi tin P2P
 >
 > **Device manager (DEVICE_MANAGER)**: used only to check that a Huawei Watch is paired and connected, and to pick it as the target of the messages. We do not read or store any other device information.
 >
-> **Communications management (P2P)**: used only to send small navigation messages (under 1 KB each) from the iPhone app to our own watch app, and to receive a short acknowledgement or a ping back. The messages contain only a turn direction, a distance in meters, and a few simplified route points. No personal data, health data, contacts, or identifiers are sent.
+> **Communications management (P2P)**: used only to send small navigation messages (under 1 KB each) from the iPhone app to our own watch app, and to ping the watch to open that app at the start of a trip. Messages go one way, phone to watch. They contain only a turn direction, a distance in meters, the turn instruction text, and a few simplified route points. No identifiers or account data are sent; only transient route geometry and maneuver text for the current trip.
 >
 > **Data handling**: nothing is uploaded to any server of ours. Messages go directly between the phone and the watch through Huawei Health. The user grants permission through the Huawei Health authorization screen before anything is sent, and can revoke it there at any time. The app is for the developer's own use and is not distributed publicly at this stage.
 
