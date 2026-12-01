@@ -76,3 +76,22 @@ enum Fixtures {
         return Coordinate(lat: c.lat, lon: c.lon + east / metersPerDegreeLon)
     }
 }
+
+extension Fixtures {
+    /// Mẫu GPS cách đầu `route` `along` mét, lệch `east` mét sang Đông, tại giây `t`.
+    static func fix(
+        along: Double,
+        east: Double = 0,
+        t: Double,
+        accuracy: Double = 5,
+        course: Double? = nil,
+        route: Route = lShapeRoute()
+    ) -> Fix {
+        Fix(
+            coordinate: offset(route, along: along, east: east),
+            accuracy: accuracy,
+            timestamp: Date(timeIntervalSince1970: t),
+            course: course
+        )
+    }
+}
