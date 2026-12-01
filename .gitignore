@@ -1,0 +1,15 @@
+.DS_Store
+# Xcode
+build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+ios/*.xcodeproj/
+# DevEco / watch
+watch/build/
+watch/.preview/
+watch/node_modules/
+watch/local.properties
+# Huawei SDK nhúng thủ công (tải từ developer.huawei.com, không commit)
+ios/Vendor/WearEngineSDK.framework/
+ios/Vendor/WearEngineSDK.bundle/
