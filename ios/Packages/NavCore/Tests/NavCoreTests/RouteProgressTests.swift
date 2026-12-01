@@ -116,8 +116,9 @@ import NavCore
     }
 
     @Test func headingMatchingNoSegmentStillSnaps() {
-        let r = Fixtures.outAndBackRoute()
-        let s = RouteProgress(route: r).snap(Fixtures.offset(r, along: 100, east: 0), heading: 90, after: nil)
+        // Hướng Tây Nam lệch > 90 độ với cả chặng Bắc lẫn chặng Đông: bộ lọc loại hết nên phải giữ lại tất cả.
+        let r = Fixtures.lShapeRoute()
+        let s = RouteProgress(route: r).snap(Fixtures.offset(r, along: 100, east: 0), heading: 225, after: nil)
         #expect(abs(s.distanceAlong - 100) < 3)
         #expect(s.crossTrack < 1)
     }

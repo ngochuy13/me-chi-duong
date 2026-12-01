@@ -33,7 +33,9 @@ struct MapKitRouteService: RouteService {
         request.highwayPreference = .avoid
         request.requestsAlternateRoutes = false
         let mkRoute = try await Self.calculate(request)
-        return RouteAssembler.assemble(steps: Self.rawSteps(of: mkRoute), expectedTime: mkRoute.expectedTravelTime)
+        return RouteAssembler.assemble(
+            steps: Self.rawSteps(of: mkRoute), expectedTime: mkRoute.expectedTravelTime, hasHighways: mkRoute.hasHighways
+        )
     }
 
     @MainActor
@@ -53,8 +55,8 @@ struct MapKitRouteService: RouteService {
         }
     }
 
-    private static func rawSteps(of route: MKRoute) -> [(points: [Coordinate], instruction: String, distance: Double)] {
-        route.steps.map { (coordinates(of: $0.polyline), $0.instructions, $0.distance) }
+    private static func rawSteps(of route: MKRoute) -> [RawStep] {
+        route.steps.map { RawStep(points: coordinates(of: $0.polyline), instruction: $0.instructions, distance: $0.distance) }
     }
 
     private static func coordinates(of polyline: MKPolyline) -> [Coordinate] {

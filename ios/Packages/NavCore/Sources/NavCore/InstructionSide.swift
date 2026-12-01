@@ -8,6 +8,9 @@ enum InstructionSide {
     static let uTurnPhrases = ["u-turn", "u turn", "uturn", "quay đầu"]
     /// Lời "giữ/chếch về một bên" (ngã ba chia nhánh): luôn là chếch, dù hình học cho góc lớn hơn.
     static let keepPhrases = ["keep", "bear", "giữ", "đi về phía", "chếch"]
+    /// Lời "đích ở bên phải/trái" của bước cuối. So khớp giữ dấu: bỏ dấu thì "đích" trùng "dich" của phố Dịch Vọng
+    /// mà MapKit tiếng Anh viết không dấu ("Turn right onto Dich Vong").
+    static let destinationPhrases = ["destination", "điểm đến", "đích"]
 
     /// `geometric` đã được chỉnh bên rẽ theo `instruction`; giữ nguyên khi lời chỉ dẫn không nêu bên (vòng xuyến, "Đi tiếp")
     /// hoặc nêu cả hai bên.
@@ -23,29 +26,38 @@ enum InstructionSide {
         return geometric.turning(side)
     }
 
+    /// `instruction` nói về vị trí đích (bước "The destination is on your right").
+    static func namesDestination(_ instruction: String) -> Bool {
+        containsAny(of: destinationPhrases, in: fold(instruction, options: .caseInsensitive), options: .caseInsensitive)
+    }
+
     enum Side { case left, right }
 
     private static func declaredSide(in text: String) -> Side? {
         let words = Set(Self.words(of: text))
-        let hasLeft = !words.isDisjoint(with: leftWords.map(fold))
-        let hasRight = !words.isDisjoint(with: rightWords.map(fold))
+        let hasLeft = !words.isDisjoint(with: leftWords.map { fold($0) })
+        let hasRight = !words.isDisjoint(with: rightWords.map { fold($0) })
         guard hasLeft != hasRight else { return nil }
         return hasLeft ? .left : .right
     }
 
-    /// `phrases` (đã/chưa fold đều được) có xuất hiện trong `text` đã fold, khớp theo ranh giới từ.
-    private static func containsAny(of phrases: [String], in text: String) -> Bool {
+    /// `phrases` (đã/chưa fold đều được) có xuất hiện trong `text` đã fold cùng `options`, khớp theo ranh giới từ.
+    private static func containsAny(
+        of phrases: [String], in text: String, options: String.CompareOptions = defaultFolding
+    ) -> Bool {
         let padded = " " + words(of: text).joined(separator: " ") + " "
-        return phrases.contains { padded.contains(" " + words(of: fold($0)).joined(separator: " ") + " ") }
+        return phrases.contains { padded.contains(" " + words(of: fold($0, options: options)).joined(separator: " ") + " ") }
     }
 
     private static func words(of text: String) -> [String] {
         text.split { !$0.isLetter }.map(String.init)
     }
 
-    /// Không phân biệt hoa/thường và dấu, để "Rẽ trái" khớp "re trai".
-    private static func fold(_ text: String) -> String {
-        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+    /// Mặc định không phân biệt hoa/thường và dấu, để "Rẽ trái" khớp "re trai".
+    private static let defaultFolding: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
+
+    private static func fold(_ text: String, options: String.CompareOptions = defaultFolding) -> String {
+        text.folding(options: options, locale: nil)
     }
 }
 

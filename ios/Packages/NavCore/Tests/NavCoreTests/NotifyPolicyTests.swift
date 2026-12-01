@@ -55,14 +55,68 @@ import NavCore
         #expect(p.evaluate(Fixtures.state(step: 0, toTurn: 90))?.threshold == 100)
     }
 
-    @Test func arrivalFiresOnce() {
+    @Test func arrivalFiresOnceAndSaysWhichSide() {
         var p = NotifyPolicy()
+        let s = Self.arrived(instruction: "The destination is on your right")
+        let a = p.evaluate(s)
+        #expect(a == Alert(stepIndex: 2, threshold: 0, title: "⚑ Đã đến nơi", body: "The destination is on your right"))
+        #expect(p.evaluate(s) == nil)
+    }
+
+    @Test func arrivalWithDefaultInstructionHasNoBody() {
+        var p = NotifyPolicy()
+        #expect(p.evaluate(Self.arrived(instruction: RouteAssembler.arrivalInstruction))?.body == "")
+    }
+
+    private static func arrived(instruction: String) -> NavState {
         var s = Fixtures.state(step: 2, toTurn: 0)
         s.phase = .arrived
         s.maneuver = .arrive
-        let a = p.evaluate(s)
-        #expect(a == Alert(stepIndex: 2, threshold: 0, title: "⚑ Đã đến nơi", body: ""))
-        #expect(p.evaluate(s) == nil)
+        s.instruction = instruction
+        return s
+    }
+
+    @Test func approachingArrivalSkipsImmediateThreshold() {
+        var p = NotifyPolicy()
+        let fired = [290.0, 95, 28, 22].compactMap { toEnd -> Alert? in
+            var s = Fixtures.state(step: 1, toTurn: toEnd)
+            s.maneuver = .arrive
+            return p.evaluate(s)
+        }
+        #expect(fired.map(\.threshold) == [300, 100])
+    }
+
+    @Test func silentNextStepFiresNothingAndMarksNothing() {
+        var p = NotifyPolicy()
+        var silent = Fixtures.state(step: 0, toTurn: 25)
+        silent.isSilent = true
+        #expect(p.evaluate(silent) == nil)
+        #expect(p.evaluate(Fixtures.state(step: 0, toTurn: 25))?.threshold == 30)
+    }
+
+    private static let firstStep = RouteStep(
+        startIndex: 0, instruction: "Turn right onto Dong Xuan", distance: 120, maneuver: .right
+    )
+
+    @Test func startAlertFiresOnceOnFirstNavigatingState() {
+        var p = NotifyPolicy(start: Self.firstStep)
+        let start = p.evaluate(Fixtures.state(step: 0, toTurn: 120))
+        #expect(start == Alert(stepIndex: 0, threshold: 0, title: "→ Xuất phát", body: "Turn right onto Dong Xuan"))
+        #expect(p.evaluate(Fixtures.state(step: 0, toTurn: 110))?.threshold == 300)
+        #expect(p.evaluate(Fixtures.state(step: 0, toTurn: 105)) == nil)
+    }
+
+    @Test func startAlertWaitsForNavigatingPhase() {
+        var p = NotifyPolicy(start: Self.firstStep)
+        var off = Fixtures.state(step: 0, toTurn: 120)
+        off.phase = .offRoute
+        #expect(p.evaluate(off) == nil)
+        #expect(p.evaluate(Fixtures.state(step: 0, toTurn: 120))?.title == "→ Xuất phát")
+    }
+
+    @Test func noStartAlertWithoutStartStep() {
+        var p = NotifyPolicy()
+        #expect(p.evaluate(Fixtures.state(step: 0, toTurn: 120))?.threshold == 300)
     }
 
     @Test func customThresholdsUnorderedUseSmallestForImmediate() {

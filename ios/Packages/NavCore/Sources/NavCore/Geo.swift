@@ -55,6 +55,11 @@ public func angleDelta(from: Double, to: Double) -> Double {
     return delta
 }
 
+/// Làm tròn tới chục mét gần nhất, để số trên thông báo và trên màn hình khớp nhau.
+public func roundedToTenMeters(_ meters: Double) -> Int {
+    Int((meters / 10).rounded()) * 10
+}
+
 /// Chiếu equirectangular quanh `origin`, đơn vị mét.
 public func project(_ c: Coordinate, origin: Coordinate) -> LocalPoint {
     let x = radians(c.lon - origin.lon) * earthRadius * cos(radians(origin.lat))

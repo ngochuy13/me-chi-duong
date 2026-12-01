@@ -30,10 +30,12 @@ public struct NavState: Sendable, Equatable {
     public var metersToManeuver: Double
     public var metersRemaining: Double
     public var shouldReroute: Bool
+    /// Khúc kế tiếp là bước im lặng (`RouteStep.isSilent`): hiện trên màn nhưng không thông báo.
+    public var isSilent: Bool
 
     public init(
         phase: NavPhase, stepIndex: Int, maneuver: Maneuver, instruction: String,
-        metersToManeuver: Double, metersRemaining: Double, shouldReroute: Bool
+        metersToManeuver: Double, metersRemaining: Double, shouldReroute: Bool, isSilent: Bool = false
     ) {
         self.phase = phase
         self.stepIndex = stepIndex
@@ -42,5 +44,6 @@ public struct NavState: Sendable, Equatable {
         self.metersToManeuver = metersToManeuver
         self.metersRemaining = metersRemaining
         self.shouldReroute = shouldReroute
+        self.isSilent = isSilent
     }
 }

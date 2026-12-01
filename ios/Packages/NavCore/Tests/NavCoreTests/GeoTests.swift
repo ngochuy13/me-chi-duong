@@ -26,3 +26,9 @@ import NavCore
     #expect(abs(p.y - 111.2) < 1)
     #expect(abs(p.x - 103.8) < 1)
 }
+
+@Test func roundedToTenMetersRoundsHalfUp() {
+    #expect(roundedToTenMeters(284) == 280)
+    #expect(roundedToTenMeters(285) == 290)
+    #expect(roundedToTenMeters(4) == 0)
+}

@@ -3,61 +3,43 @@ import Testing
 import NavCore
 
 @Suite struct RouteAssemblerTests {
-    private typealias Raw = (points: [Coordinate], instruction: String, distance: Double)
-
-    /// Hai chặng của L-shape: Bắc 300 m rồi Đông 200 m; chặng sau bắt đầu đúng tại điểm cuối chặng trước.
-    private static func lShapeLegs() -> (north: [Coordinate], east: [Coordinate]) {
-        let route = Fixtures.lShapeRoute()
-        let corner = route.steps[1].startIndex
-        return (Array(route.points[0...corner]), Array(route.points[corner...]))
-    }
-
-    private static func lShapeSteps(leadingZero: Bool = false, turn: String = "Rẽ phải") -> [Raw] {
-        let legs = lShapeLegs()
-        let origin = [legs.north[0]]
-        let steps: [Raw] = [
-            (legs.north, "Đi về hướng Bắc", 300),
-            (legs.east, turn, 200),
-        ]
-        return leadingZero ? [(origin, "", 0)] + steps : steps
-    }
-
     @Test func joinDropsDuplicatePointAtEachJoin() {
-        let legs = Self.lShapeLegs()
-        let route = RouteAssembler.assemble(steps: Self.lShapeSteps(), expectedTime: 100)
+        let legs = Fixtures.lShapeLegs()
+        let route = RouteAssembler.assemble(steps: Fixtures.lShapeSteps(), expectedTime: 100)
         #expect(route.points.count == legs.north.count + legs.east.count - 1)
         #expect(route.points == Fixtures.lShapeRoute().points)
     }
 
     @Test func startIndexPointsAtEachStepFirstPoint() {
-        let legs = Self.lShapeLegs()
-        let route = RouteAssembler.assemble(steps: Self.lShapeSteps(), expectedTime: 100)
+        let legs = Fixtures.lShapeLegs()
+        let route = RouteAssembler.assemble(steps: Fixtures.lShapeSteps(), expectedTime: 100)
         #expect(route.steps.map(\.startIndex) == [0, legs.north.count - 1, route.points.count - 1])
     }
 
     @Test func leadingZeroDistanceStepIsDropped() {
-        let route = RouteAssembler.assemble(steps: Self.lShapeSteps(leadingZero: true), expectedTime: 100)
+        let route = RouteAssembler.assemble(steps: Fixtures.lShapeSteps(leadingZero: true), expectedTime: 100)
         #expect(route.steps.map(\.instruction) == ["Đi về hướng Bắc", "Rẽ phải", "Đến nơi"])
         #expect(route.points == Fixtures.lShapeRoute().points)
     }
 
     @Test func lShapeGetsStraightRightArrive() {
-        let route = RouteAssembler.assemble(steps: Self.lShapeSteps(), expectedTime: 100)
+        let route = RouteAssembler.assemble(steps: Fixtures.lShapeSteps(), expectedTime: 100)
         #expect(route.steps.map(\.maneuver) == [.straight, .right, .arrive])
     }
 
-    @Test func mapKitArriveStepBecomesFinalArriveStep() {
-        let legs = Self.lShapeLegs()
-        let end = legs.east[legs.east.count - 1]
-        let steps = Self.lShapeSteps() + [([end], "Đích ở bên phải", 0)]
-        let route = RouteAssembler.assemble(steps: steps, expectedTime: 100)
-        #expect(route.steps.map(\.maneuver) == [.straight, .right, .arrive])
-        #expect(route.steps.last?.instruction == "Đích ở bên phải")
-        #expect(route.steps.last?.startIndex == route.points.count - 1)
+    @Test func firstStepTakesItsSideFromTheInstruction() {
+        let route = RouteAssembler.assemble(steps: Fixtures.lShapeSteps(first: "Turn right onto Dong Xuan"), expectedTime: 100)
+        #expect(route.steps[0].maneuver == .right)
+    }
+
+    @Test func highwayFlagIsCarried() {
+        #expect(RouteAssembler.assemble(steps: Fixtures.lShapeSteps(), expectedTime: 100, hasHighways: true).hasHighways)
+        #expect(!RouteAssembler.assemble(steps: Fixtures.lShapeSteps(), expectedTime: 100).hasHighways)
+        #expect(RouteAssembler.assemble(steps: [], expectedTime: 0, hasHighways: true).hasHighways)
     }
 
     @Test func totalsComeFromSteps() {
-        let route = RouteAssembler.assemble(steps: Self.lShapeSteps(), expectedTime: 123)
+        let route = RouteAssembler.assemble(steps: Fixtures.lShapeSteps(), expectedTime: 123)
         #expect(route.distance == 500)
         #expect(route.expectedTime == 123)
         #expect(route.steps.map(\.distance) == [300, 200, 0])
@@ -71,19 +53,23 @@ import NavCore
     }
 
     @Test func onlyZeroDistanceStepsGiveEmptyRoute() {
-        let route = RouteAssembler.assemble(steps: [([Fixtures.origin], "", 0)], expectedTime: 0)
+        let steps = [RawStep(points: [Fixtures.origin], instruction: "", distance: 0)]
+        let route = RouteAssembler.assemble(steps: steps, expectedTime: 0)
         #expect(route.points.isEmpty)
         #expect(route.steps.isEmpty)
     }
 
     private static func turnManeuver(_ instruction: String) -> Maneuver {
-        RouteAssembler.assemble(steps: lShapeSteps(turn: instruction), expectedTime: 100).steps[1].maneuver
+        RouteAssembler.assemble(steps: Fixtures.lShapeSteps(turn: instruction), expectedTime: 100).steps[1].maneuver
     }
 
     /// Hai chặng thẳng hàng Bắc: về hình học không có khúc rẽ nào.
     private static func straightMeets(_ instruction: String) -> Maneuver {
         let points = (0...30).map { Fixtures.offset(north: Double($0) * 10, east: 0) }
-        let steps: [Raw] = [(Array(points[0...15]), "Đi về hướng Bắc", 150), (Array(points[15...]), instruction, 150)]
+        let steps = [
+            RawStep(points: Array(points[0...15]), instruction: "Đi về hướng Bắc", distance: 150),
+            RawStep(points: Array(points[15...]), instruction: instruction, distance: 150),
+        ]
         return RouteAssembler.assemble(steps: steps, expectedTime: 60).steps[1].maneuver
     }
 
@@ -126,7 +112,10 @@ import NavCore
         let second = (1...15).map {
             Fixtures.offset(north: 150 + cos(heading) * Double($0) * 10, east: sin(heading) * Double($0) * 10)
         }
-        let steps: [Raw] = [(first, "Đi về hướng Bắc", 150), (Array([first[15]] + second), instruction, 150)]
+        let steps = [
+            RawStep(points: first, instruction: "Đi về hướng Bắc", distance: 150),
+            RawStep(points: [first[15]] + second, instruction: instruction, distance: 150),
+        ]
         return RouteAssembler.assemble(steps: steps, expectedTime: 60).steps[1].maneuver
     }
 

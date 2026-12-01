@@ -5,11 +5,14 @@ public struct NavigationEngine: Sendable {
     private var route: Route
     private var progress: RouteProgress
     private let config: NavConfig
-    private var snap: Snap?
+    /// Vị trí bám gần nhất; lộ trình mới luôn bắt đầu ở chỗ người lái nên bám từ đầu tuyến, không tìm cả tuyến.
+    private var snap = NavigationEngine.routeStart
     private var stepIndex = 0
     private var offRouteSince: Date?
     private var lastRerouteAt: Date?
     private var hasArrived = false
+
+    private static let routeStart = Snap(segmentIndex: 0, distanceAlong: 0, crossTrack: 0)
 
     public init(route: Route, config: NavConfig = .default) {
         self.route = route
@@ -19,7 +22,7 @@ public struct NavigationEngine: Sendable {
 
     public mutating func update(_ fix: Fix) -> NavState? {
         guard fix.accuracy <= config.maxAccuracy else { return nil }
-        if hasArrived, let snap { return state(phase: .arrived, snap: snap, shouldReroute: false) }
+        if hasArrived { return state(phase: .arrived, snap: snap, shouldReroute: false) }
         return advance(fix)
     }
 
@@ -27,7 +30,7 @@ public struct NavigationEngine: Sendable {
     public mutating func replaceRoute(_ route: Route) {
         self.route = route
         progress = RouteProgress(route: route)
-        snap = nil
+        snap = Self.routeStart
         stepIndex = 0
         offRouteSince = nil
         hasArrived = false
@@ -38,23 +41,34 @@ public struct NavigationEngine: Sendable {
         snap = current
         stepIndex = max(stepIndex, step(at: current.distanceAlong))
         let onRoute = current.crossTrack <= config.offRouteMeters
-        if onRoute, remaining(from: current) <= config.arriveMeters {
+        if hasReachedEnd(fix, snap: current, onRoute: onRoute) {
             hasArrived = true
             return state(phase: .arrived, snap: current, shouldReroute: false)
         }
         let phase = trackDeviation(onRoute: onRoute, at: fix.timestamp)
-        let shouldReroute = phase == .offRoute && claimRerouteSlot(at: fix.timestamp)
+        let nearEnd = remaining(from: current) < config.noRerouteNearEndMeters
+        let shouldReroute = phase == .offRoute && !nearEnd && claimRerouteSlot(at: fix.timestamp)
         return state(phase: phase, snap: current, shouldReroute: shouldReroute)
     }
 
+    /// Đến nơi khi đi đúng đường tới sát cuối tuyến, hoặc khi đã vào quãng cuối và đứng trong bán kính quanh điểm cuối
+    /// (dừng trước đích, đích trong ngõ) dù đang lệch đường.
+    private func hasReachedEnd(_ fix: Fix, snap: Snap, onRoute: Bool) -> Bool {
+        let left = remaining(from: snap)
+        if onRoute, left <= config.arriveMeters { return true }
+        guard left <= config.arriveRadiusZoneMeters, let end = route.points.last else { return false }
+        return distance(fix.coordinate, end) <= config.arriveRadiusMeters
+    }
+
     /// Bám theo hướng + vị trí trước; nếu lệch thì thử bỏ hướng (course trễ sau khúc cua gắt),
-    /// rồi bỏ luôn vị trí trước (mất GPS lâu hơn cửa sổ). Lấy kết quả đầu tiên còn trong ngưỡng.
+    /// rồi bỏ luôn vị trí trước (mất GPS lâu hơn cửa sổ) nhưng giữ hướng để không lẫn hai chiều trùng đường.
+    /// Lấy kết quả đầu tiên còn trong ngưỡng.
     private func resolveSnap(_ fix: Fix) -> Snap {
         let first = progress.snap(fix.coordinate, heading: fix.course, after: snap)
         if first.crossTrack <= config.offRouteMeters { return first }
         let withoutHeading = progress.snap(fix.coordinate, after: snap)
         if withoutHeading.crossTrack <= config.offRouteMeters { return withoutHeading }
-        let global = progress.snap(fix.coordinate, after: nil)
+        let global = progress.snap(fix.coordinate, heading: fix.course, after: nil)
         return global.crossTrack <= config.offRouteMeters ? global : first
     }
 
@@ -89,9 +103,11 @@ public struct NavigationEngine: Sendable {
         return true
     }
 
+    /// Đã đến nơi thì luôn hiện bước đến nơi (đến theo bán kính có thể còn đứng ở bước trước).
     private func state(phase: NavPhase, snap: Snap, shouldReroute: Bool) -> NavState {
         let remaining = remaining(from: snap)
-        let next = route.steps.indices.contains(stepIndex + 1) ? route.steps[stepIndex + 1] : nil
+        let upcoming = route.steps.indices.contains(stepIndex + 1) ? route.steps[stepIndex + 1] : nil
+        let next = phase == .arrived ? nil : upcoming
         return NavState(
             phase: phase,
             stepIndex: stepIndex,
@@ -99,7 +115,8 @@ public struct NavigationEngine: Sendable {
             instruction: (next ?? route.steps.last)?.instruction ?? "",
             metersToManeuver: next.map { max(position(of: $0) - snap.distanceAlong, 0) } ?? remaining,
             metersRemaining: remaining,
-            shouldReroute: shouldReroute
+            shouldReroute: shouldReroute,
+            isSilent: next?.isSilent ?? false
         )
     }
 }
