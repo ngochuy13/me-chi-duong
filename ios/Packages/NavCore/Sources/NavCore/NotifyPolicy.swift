@@ -43,6 +43,7 @@ public extension Maneuver {
 public struct NotifyPolicy: Sendable {
     static let startTitle = "Xuất phát"
     static let arrivalTitle = "Đã đến nơi"
+    static let immediateTitle = "Ngay bây giờ"
 
     private let thresholds: [Double]
     private var primed: Bool
@@ -88,7 +89,7 @@ public struct NotifyPolicy: Sendable {
         let due = thresholds(for: s.maneuver).filter { s.metersToManeuver <= $0 && $0 < firedBelow }.min()
         guard let threshold = due else { return nil }
         smallestFired[s.stepIndex] = threshold
-        let distance = threshold == thresholds.min() ? "Ngay bây giờ" : "\(roundedToTenMeters(s.metersToManeuver)) m"
+        let distance = threshold == thresholds.min() ? Self.immediateTitle : "\(roundedToTenMeters(s.metersToManeuver)) m"
         return Alert(
             stepIndex: s.stepIndex, threshold: threshold,
             title: "\(s.maneuver.glyph) \(distance)", body: s.instruction
