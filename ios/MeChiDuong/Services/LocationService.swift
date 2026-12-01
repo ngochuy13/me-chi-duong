@@ -11,10 +11,13 @@ final class LocationService: NSObject {
     nonisolated static let minSpeedForCourse = 2.0
     /// Vị trí cũ hơn ngưỡng này (giây) không còn dùng làm điểm xuất phát/tâm tìm kiếm.
     nonisolated static let maxFixAge: TimeInterval = 120
+    /// Chờ tối đa bao lâu cho một mẫu vị trí xin theo yêu cầu (`currentFix`).
+    nonisolated static let requestTimeout: Duration = .seconds(10)
 
     private(set) var authorization: CLAuthorizationStatus
     @ObservationIgnored private var lastFix: Fix?
     @ObservationIgnored private let manager = CLLocationManager()
+    @ObservationIgnored private let pending = PendingFix()
     @ObservationIgnored private var onFix: ((Fix) -> Void)?
 
     override init() {
@@ -34,6 +37,13 @@ final class LocationService: NSObject {
     func freshFix(maxAge: TimeInterval = LocationService.maxFixAge) -> Fix? {
         guard let lastFix, Date.now.timeIntervalSince(lastFix.timestamp) <= maxAge else { return nil }
         return lastFix
+    }
+
+    /// Vị trí mới đủ dùng: lấy `freshFix()` nếu có, không thì xin một mẫu (`requestLocation`) và chờ; nil nếu lỗi/hết giờ.
+    func currentFix(timeout: Duration = LocationService.requestTimeout) async -> Fix? {
+        if let fix = freshFix() { return fix }
+        manager.requestLocation()
+        return await pending.wait(timeout: timeout)
     }
 
     /// App lên nền trước: nhận vị trí ở chế độ duyệt (khởi động lại để có mẫu mới ngay cả khi máy đứng yên).
@@ -77,6 +87,7 @@ final class LocationService: NSObject {
         let fixes = locations.compactMap(Self.makeFix)
         if let latest = fixes.last { lastFix = latest }
         fixes.forEach { onFix?($0) }
+        pending.resolveAll(with: fixes.last)
     }
 
     /// Bỏ mẫu không hợp lệ (`horizontalAccuracy < 0`); hướng chỉ giữ khi hợp lệ và đang đủ nhanh.
@@ -99,5 +110,9 @@ extension LocationService: @preconcurrency CLLocationManagerDelegate {
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         receive(locations)
+    }
+
+    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        pending.resolveAll(with: nil)
     }
 }
