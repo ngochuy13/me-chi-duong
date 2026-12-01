@@ -65,10 +65,11 @@ actor TripLogger {
         }
     }
 
+    /// Có cả giây: dừng rồi đi lại trong cùng phút không ghi đè log chuyến trước.
     private static func fileStamp() -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyy-MM-dd-HHmm"
+        formatter.dateFormat = "yyyy-MM-dd-HHmmss"
         return formatter.string(from: .now)
     }
 }

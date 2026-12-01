@@ -1,8 +1,10 @@
 import NavCore
 import SwiftUI
 
-/// Thẻ nổi ở đáy màn xem trước: tên đích, tóm tắt/lỗi, nút Đi.
+/// Thẻ nổi ở đáy màn xem trước: tên đích, tóm tắt/lỗi, cảnh báo cao tốc, nút Đi.
 struct RoutePreviewCard: View {
+    static let highwayWarningText = "Lộ trình có đoạn cao tốc — xe máy không được đi"
+
     let model: RoutePreviewModel
     let onRetry: () -> Void
     let onStart: (Route) -> Void
@@ -27,9 +29,17 @@ struct RoutePreviewCard: View {
         case .ready(let route):
             Text(RouteSummary.text(distance: route.distance, expectedTime: route.expectedTime))
                 .font(.title3.weight(.semibold))
+            if route.hasHighways { highwayWarning }
         case .failed(let message):
             Text(message).font(.body).foregroundStyle(.red)
         }
+    }
+
+    /// MapKit vẫn có thể cho đi cao tốc dù đã xin né: báo rõ để người lái chọn đích khác hoặc tự tránh.
+    private var highwayWarning: some View {
+        Label(Self.highwayWarningText, systemImage: "exclamationmark.triangle.fill")
+            .font(.headline)
+            .foregroundStyle(.orange)
     }
 
     @ViewBuilder

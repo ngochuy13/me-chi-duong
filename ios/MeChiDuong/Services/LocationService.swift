@@ -17,6 +17,8 @@ final class LocationService: NSObject {
     @ObservationIgnored private let manager = CLLocationManager()
     @ObservationIgnored private let pending = PendingFix()
     @ObservationIgnored private var onFix: ((Fix) -> Void)?
+    /// App đang ở nền trước (theo `resumeBrowsing`/`pauseBrowsing`), để biết hết chuyến thì có nhận vị trí tiếp không.
+    @ObservationIgnored private var isForeground = false
 
     override init() {
         authorization = manager.authorizationStatus
@@ -46,6 +48,7 @@ final class LocationService: NSObject {
 
     /// App lên nền trước: nhận vị trí ở chế độ duyệt (khởi động lại để có mẫu mới ngay cả khi máy đứng yên).
     func resumeBrowsing() {
+        isForeground = true
         guard onFix == nil else { return }
         manager.stopUpdatingLocation()
         manager.startUpdatingLocation()
@@ -53,6 +56,7 @@ final class LocationService: NSObject {
 
     /// App xuống nền: ngừng nhận vị trí trừ khi đang dẫn đường.
     func pauseBrowsing() {
+        isForeground = false
         guard onFix == nil else { return }
         manager.stopUpdatingLocation()
     }
@@ -63,10 +67,14 @@ final class LocationService: NSObject {
         manager.startUpdatingLocation()
     }
 
-    /// Hết dẫn đường: về chế độ duyệt, vẫn giữ nguồn vị trí cho `freshFix`.
+    /// Hết dẫn đường: dừng hẳn cập nhật và tắt vị trí nền (kể cả khi chuyến kết thúc lúc app đang ở nền, không trông vào
+    /// việc iOS treo app); app đang ở nền trước thì nhận lại vị trí ở chế độ duyệt cho `freshFix`.
     func stop() {
         onFix = nil
+        manager.stopUpdatingLocation()
         applyBrowseMode()
+        guard isForeground else { return }
+        manager.startUpdatingLocation()
     }
 
     private func applyBrowseMode() {

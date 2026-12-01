@@ -1,8 +1,8 @@
-import Observation
 import SwiftUI
 
 /// Giữ mạnh các dịch vụ suốt vòng đời app (đặc biệt `NotifyLink`: `UNUserNotificationCenter.delegate` chỉ là tham chiếu yếu).
-@MainActor @Observable
+/// Không `@Observable`: không có trạng thái nào để view theo dõi, các dịch vụ tự quan sát được nếu cần.
+@MainActor
 final class AppServices {
     let location = LocationService()
     let routes = MapKitRouteService()
